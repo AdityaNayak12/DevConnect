@@ -4,22 +4,85 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "developers")
 public class Developer {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "developer_id")
     private Long id;
+
+    @Column(name = "developer_name", nullable = false)
     private String name;
+
+    @Column(name = "developer_email", nullable = false, unique = true)
     private String email;
+
+    @Column(name = "developer_phone_number", nullable = false, unique = true)
     private String phoneNumber;
+
+    @Column(name = "bio")
     private String bio;
+
+    @Column(name = "city")
     private String city;
-    private List<String> skills;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "developer_skills",
+            joinColumns = @JoinColumn(name = "id", referencedColumnName = "developer_id"),
+            foreignKey = @ForeignKey(name = "developer_skills_developer_fk")
+    )
+    private List<String> skills = new ArrayList<>();
+
+    @Column(name = "linkedin_url")
     private String linkedInURL;
+
+    @Column(name = "github_url")
     private String githubInURL;
+
+    @Column(name = "years_of_experience")
     private Double yearsOfExperience;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        if (this.createdAt == null) {
+            this.createdAt = now;
+        }
+        this.updatedAt = now;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
 
     public Developer() {
-        createdAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
     }
 
     public Developer(Long id, String name, String email, String phoneNumber) {
@@ -28,7 +91,9 @@ public class Developer {
         this.email = email;
         this.phoneNumber = phoneNumber;
         this.skills = new ArrayList<>();
-        createdAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
     }
 
     public Long getId() {
@@ -75,27 +140,25 @@ public class Developer {
         return skills;
     }
 
-    // Is this method safe?
     public void setSkills(List<String> skills) {
-        if (this.skills == null) {
-            this.skills = skills;
-        }
-        this.skills.addAll(skills);
+        this.skills = (skills != null) ? new ArrayList<>(skills) : new ArrayList<>();
     }
 
     public void addSkill(String skill) {
-        if (skills == null) {
-            skills = new ArrayList<>();
+        if (this.skills == null) {
+            this.skills = new ArrayList<>();
         }
         this.skills.add(skill);
     }
 
     public void addSkills(List<String> skills) {
         if (skills == null) {
-            this.skills = skills;
-        } else {
-            this.skills.addAll(skills);
+            return;
         }
+        if (this.skills == null) {
+            this.skills = new ArrayList<>();
+        }
+        this.skills.addAll(skills);
     }
 
     public String getLinkedInURL() {
@@ -124,6 +187,10 @@ public class Developer {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
     }
 
     public String getCity() {
