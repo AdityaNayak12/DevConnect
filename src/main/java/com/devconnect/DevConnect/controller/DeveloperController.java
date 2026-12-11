@@ -15,8 +15,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.service.DeveloperService;
+
+import jakarta.validation.Valid;
 
 @RequestMapping("/api/v1/developers")
 @RestController
@@ -51,12 +55,12 @@ public class DeveloperController {
     }
 
     @PostMapping
-    public ResponseEntity<Developer> addDeveloper(@RequestBody Developer developer) {
-        Developer newDeveloper = developerService.addDeveloper(developer);
-        if (newDeveloper == null) {
+    public ResponseEntity<DeveloperResponseDTO> addDeveloper(@Valid @RequestBody CreateDeveloperRequestDTO request) {
+        DeveloperResponseDTO responseDTO = developerService.addDeveloper(request);
+        if (responseDTO == null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(newDeveloper);
+        return ResponseEntity.status(HttpStatus.CREATED).body(responseDTO);
     }
 
     @PutMapping("/{id}")

@@ -6,17 +6,23 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.model.Skills;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
+import com.devconnect.DevConnect.repository.SkillsRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
 
     private final DeveloperRepository developerRepository;
+    private final SkillsRepository skillsRepository;
 
-    public DeveloperServiceImpl(DeveloperRepository developerRepository) {
+    public DeveloperServiceImpl(DeveloperRepository developerRepository, SkillsRepository skillsRepository) {
         this.developerRepository = developerRepository;
+        this.skillsRepository = skillsRepository;
     }
 
     @Override
@@ -41,15 +47,28 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    public Developer addDeveloper(Developer newDeveloper) {
-        if (newDeveloper == null) {
+    public DeveloperResponseDTO addDeveloper(CreateDeveloperRequestDTO requestDTO) {
+        if (requestDTO == null) {
             return null;
         }
-        if (developerRepository.existsByEmailOrPhoneNumber(newDeveloper.getEmail(), newDeveloper.getPhoneNumber())) {
+        if (developerRepository.findByEmailOrPhoneNumber(requestDTO.getEmail(), requestDTO.getPhoneNumber()).isPresent()) {
             return null;
         }
-        newDeveloper.setId(null);
-        return developerRepository.save(newDeveloper);
+
+        Developer newDeveloper = new Developer();
+        newDeveloper.setName(requestDTO.getName());
+        newDeveloper.setEmail(requestDTO.getEmail());
+        newDeveloper.setPhoneNumber(requestDTO.getPhoneNumber());
+        newDeveloper.setBio(requestDTO.getBio());
+        newDeveloper.setCity(requestDTO.getCity());
+        newDeveloper.setYearsOfExperience(
+                requestDTO.getYearsOfExperience() != null ? requestDTO.getYearsOfExperience().doubleValue() : null);
+        newDeveloper.setGithubInURL(requestDTO.getGitHubUrl());
+        newDeveloper.setLinkedInURL(requestDTO.getLinkedInUrl());
+        newDeveloper.setSkills(resolveSkills(requestDTO.getSkills()));
+
+        Developer savedDeveloper = developerRepository.save(newDeveloper);
+        return DeveloperResponseDTO.fromEntity(savedDeveloper);
     }
 
     @Override
@@ -67,7 +86,7 @@ public class DeveloperServiceImpl implements DeveloperService {
         existing.setPhoneNumber(newDeveloper.getPhoneNumber());
         existing.setBio(newDeveloper.getBio());
         existing.setCity(newDeveloper.getCity());
-        existing.setSkills(newDeveloper.getSkills());
+        existing.setSkills(resolveSkills(newDeveloper.getSkills()));
         existing.setLinkedInURL(newDeveloper.getLinkedInURL());
         existing.setGithubInURL(newDeveloper.getGithubInURL());
         existing.setYearsOfExperience(newDeveloper.getYearsOfExperience());
@@ -76,7 +95,6 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public Developer updateDeveloper(Long developerId, Map<String, Object> updatedValues) {
         if (developerId == null) {
             return null;
@@ -117,18 +135,77 @@ public class DeveloperServiceImpl implements DeveloperService {
         if (updatedValues.containsKey("skills")) {
             Object skillsObj = updatedValues.get("skills");
             if (skillsObj instanceof List<?> rawList) {
-                List<String> skills = new ArrayList<>();
+                List<Skills> parsedSkills = new ArrayList<>();
                 for (Object item : rawList) {
-                    if (item != null) {
-                        skills.add(item.toString());
+                    Skills parsed = parseSkillObject(item);
+                    if (parsed != null) {
+                        parsedSkills.add(parsed);
                     }
                 }
-                existing.setSkills(skills);
+                existing.setSkills(resolveSkills(parsedSkills));
             } else if (skillsObj == null) {
                 existing.setSkills(new ArrayList<>());
             }
         }
 
         return developerRepository.save(existing);
+    }
+
+    private List<Skills> resolveSkills(List<Skills> rawSkills) {
+        List<Skills> resolved = new ArrayList<>();
+        if (rawSkills == null) {
+            return resolved;
+        }
+        for (Skills raw : rawSkills) {
+            if (raw == null) {
+                continue;
+            }
+            if (raw.getSkillId() != null) {
+                Skills existing = skillsRepository.findById(raw.getSkillId()).orElse(null);
+                if (existing != null) {
+                    resolved.add(existing);
+                    continue;
+                }
+            }
+            if (raw.getName() != null && !raw.getName().isBlank()) {
+                Skills existingByName = skillsRepository.findByNameIgnoreCase(raw.getName()).orElse(null);
+                if (existingByName != null) {
+                    resolved.add(existingByName);
+                } else {
+                    if (raw.getCategory() == null || raw.getCategory().isBlank()) {
+                        raw.setCategory("General");
+                    }
+                    raw.setSkillId(null);
+                    resolved.add(skillsRepository.save(raw));
+                }
+            }
+        }
+        return resolved;
+    }
+
+    private Skills parseSkillObject(Object item) {
+        if (item instanceof Skills s) {
+            return s;
+        }
+        if (item instanceof Map<?, ?> map) {
+            Skills skill = new Skills();
+            Object idObj = map.get("skillId");
+            if (idObj instanceof Number n) {
+                skill.setSkillId(n.longValue());
+            }
+            Object nameObj = map.get("name");
+            if (nameObj != null) {
+                skill.setName(nameObj.toString());
+            }
+            Object categoryObj = map.get("category");
+            if (categoryObj != null) {
+                skill.setCategory(categoryObj.toString());
+            }
+            return skill;
+        }
+        if (item instanceof String s && !s.isBlank()) {
+            return new Skills(null, s, "General");
+        }
+        return null;
     }
 }
