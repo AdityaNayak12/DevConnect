@@ -4,9 +4,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import jakarta.persistence.CollectionTable;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
@@ -14,6 +15,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -42,18 +46,20 @@ public class Developer {
     @Column(name = "city")
     private String city;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(
+    @ManyToMany(fetch = FetchType.EAGER, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinTable(
             name = "developer_skills",
-            joinColumns = @JoinColumn(name = "id", referencedColumnName = "developer_id"),
-            foreignKey = @ForeignKey(name = "developer_skills_developer_fk")
+            joinColumns = @JoinColumn(name = "developer_id", referencedColumnName = "developer_id"),
+            inverseJoinColumns = @JoinColumn(name = "skill_id", referencedColumnName = "skill_id"),
+            foreignKey = @ForeignKey(name = "developer_skills_developer_fk"),
+            inverseForeignKey = @ForeignKey(name = "developer_skills_skill_fk")
     )
-    private List<String> skills = new ArrayList<>();
+    private List<Skills> skills = new ArrayList<>();
 
-    @Column(name = "linkedin_url")
+    @Column(name = "linkedin_url", unique = true)
     private String linkedInURL;
 
-    @Column(name = "github_url")
+    @Column(name = "github_url", unique = true)
     private String githubInURL;
 
     @Column(name = "years_of_experience")
@@ -64,6 +70,14 @@ public class Developer {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<Project> ownedProjects = new ArrayList<>();
+
+    @OneToMany(mappedBy = "developer", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<ProjectMember> enrolledProjects = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
@@ -136,22 +150,22 @@ public class Developer {
         this.bio = bio;
     }
 
-    public List<String> getSkills() {
+    public List<Skills> getSkills() {
         return skills;
     }
 
-    public void setSkills(List<String> skills) {
+    public void setSkills(List<Skills> skills) {
         this.skills = (skills != null) ? new ArrayList<>(skills) : new ArrayList<>();
     }
 
-    public void addSkill(String skill) {
+    public void addSkill(Skills skill) {
         if (this.skills == null) {
             this.skills = new ArrayList<>();
         }
         this.skills.add(skill);
     }
 
-    public void addSkills(List<String> skills) {
+    public void addSkills(List<Skills> skills) {
         if (skills == null) {
             return;
         }
@@ -199,5 +213,21 @@ public class Developer {
 
     public void setCity(String city) {
         this.city = city;
+    }
+
+    public List<Project> getOwnedProjects() {
+        return ownedProjects;
+    }
+
+    public void setOwnedProjects(List<Project> ownedProjects) {
+        this.ownedProjects = ownedProjects;
+    }
+
+    public List<ProjectMember> getEnrolledProjects() {
+        return enrolledProjects;
+    }
+
+    public void setEnrolledProjects(List<ProjectMember> enrolledProjects) {
+        this.enrolledProjects = enrolledProjects;
     }
 }
