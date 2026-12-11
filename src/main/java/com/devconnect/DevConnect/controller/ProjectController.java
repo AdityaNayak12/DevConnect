@@ -1,6 +1,6 @@
 package com.devconnect.DevConnect.controller;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -29,7 +29,7 @@ public class ProjectController {
     }
 
     @GetMapping("")
-    public ResponseEntity<ArrayList<Project>> getAllProjects() {
+    public ResponseEntity<List<Project>> getAllProjects() {
         return ResponseEntity.ok(projectService.getAllProjects());
     }
 
@@ -43,13 +43,13 @@ public class ProjectController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<ArrayList<Project>> getProjectsBySkill(@RequestParam(required = false) String skill) {
+    public ResponseEntity<List<Project>> getProjectsBySkill(@RequestParam(required = false) String skill) {
         return ResponseEntity.ok(projectService.getProjectsBySkill(skill));
     }
 
     @GetMapping("/developers/{id}")
-    public ResponseEntity<ArrayList<Project>> getAllDeveloperProjects(@PathVariable("id") Long developerId) {
-        ArrayList<Project> projects = projectService.getAllDeveloperProjects(developerId);
+    public ResponseEntity<List<Project>> getAllDeveloperProjects(@PathVariable("id") Long developerId) {
+        List<Project> projects = projectService.getAllDeveloperProjects(developerId);
         if (projects == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }

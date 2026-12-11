@@ -1,19 +1,19 @@
 package com.devconnect.DevConnect.service;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import com.devconnect.DevConnect.model.Project;
 
 public interface ProjectService {
 
-    ArrayList<Project> getAllProjects();
+    List<Project> getAllProjects();
 
     Project getProjectById(Long projectId);
 
-    ArrayList<Project> getProjectsBySkill(String skill);
+    List<Project> getProjectsBySkill(String skill);
 
-    ArrayList<Project> getAllDeveloperProjects(Long developerId);
+    List<Project> getAllDeveloperProjects(Long developerId);
 
     Project createProject(Project newProject);
 
