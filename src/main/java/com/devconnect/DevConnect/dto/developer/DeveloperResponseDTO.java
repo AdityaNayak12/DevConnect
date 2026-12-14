@@ -1,10 +1,11 @@
 package com.devconnect.DevConnect.dto.developer;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
+import com.devconnect.DevConnect.dto.skill.SkillDTO;
 import com.devconnect.DevConnect.model.Developer;
-import com.devconnect.DevConnect.model.Skills;
 
 public class DeveloperResponseDTO {
 
@@ -14,7 +15,7 @@ public class DeveloperResponseDTO {
     private String phoneNumber;
     private String bio;
     private String city;
-    private List<Skills> skills;
+    private List<SkillDTO> skills;
     private String linkedInUrl;
     private String gitHubUrl;
     private Double yearsOfExperience;
@@ -35,7 +36,9 @@ public class DeveloperResponseDTO {
         dto.setPhoneNumber(developer.getPhoneNumber());
         dto.setBio(developer.getBio());
         dto.setCity(developer.getCity());
-        dto.setSkills(developer.getSkills());
+        dto.setSkills(developer.getSkills() == null
+                ? Collections.emptyList()
+                : developer.getSkills().stream().map(SkillDTO::fromEntity).toList());
         dto.setLinkedInUrl(developer.getLinkedInURL());
         dto.setGitHubUrl(developer.getGithubInURL());
         dto.setYearsOfExperience(developer.getYearsOfExperience());
@@ -92,11 +95,11 @@ public class DeveloperResponseDTO {
         this.city = city;
     }
 
-    public List<Skills> getSkills() {
+    public List<SkillDTO> getSkills() {
         return skills;
     }
 
-    public void setSkills(List<Skills> skills) {
+    public void setSkills(List<SkillDTO> skills) {
         this.skills = skills;
     }
 

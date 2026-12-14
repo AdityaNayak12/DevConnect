@@ -2,7 +2,7 @@ package com.devconnect.DevConnect.dto.developer;
 
 import java.util.List;
 
-import com.devconnect.DevConnect.model.Skills;
+import com.devconnect.DevConnect.dto.skill.SkillDTO;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
@@ -56,7 +56,7 @@ public class CreateDeveloperRequestDTO {
     @Size(max = 255, message = "LinkedIn URL must not exceed 255 characters")
     private String linkedInUrl;
 
-    private List<Skills> skills;
+    private List<SkillDTO> skills;
 
     public CreateDeveloperRequestDTO() {
     }
@@ -142,11 +142,11 @@ public class CreateDeveloperRequestDTO {
         this.linkedInUrl = linkedInUrl;
     }
 
-    public List<Skills> getSkills() {
+    public List<SkillDTO> getSkills() {
         return skills;
     }
 
-    public void setSkills(List<Skills> skills) {
+    public void setSkills(List<SkillDTO> skills) {
         this.skills = skills;
     }
 }
