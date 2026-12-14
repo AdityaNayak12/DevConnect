@@ -15,9 +15,15 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
 
     Optional<Developer> findByEmail(String email);
 
+    Optional<Developer> findByEmailIgnoreCase(String email);
+
     List<Developer> findByEmailContaining(String domainName);
 
     Optional<Developer> findByPhoneNumber(String phoneNumber);
+
+    Optional<Developer> findByLinkedInURL(String linkedInURL);
+
+    Optional<Developer> findByGithubInURL(String githubInURL);
 
     Optional<Developer> findByEmailOrPhoneNumber(String email, String phoneNumber);
 
