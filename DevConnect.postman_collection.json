@@ -1,0 +1,290 @@
+{
+  "info": {
+    "name": "DevConnect API (Lab 01 - Group B)",
+    "_postman_id": "a7e5c3b1-4b2c-4f8e-9a1d-2026devconnect",
+    "description": "Postman collection covering Developer, Project, and Health endpoints for DevConnect Lab 01.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "developerId",
+      "value": "1"
+    },
+    {
+      "key": "projectId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "API Status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Developers",
+      "item": [
+        {
+          "name": "Create Developer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Aditya Nayak\",\n  \"email\": \"aditya.dev@example.com\",\n  \"phoneNumber\": \"+91-9876543210\",\n  \"bio\": \"Backend Java & Spring Boot developer\",\n  \"city\": \"Bengaluru\",\n  \"yearsOfExperience\": 2,\n  \"gitHubUrl\": \"adityanayak12\",\n  \"linkedInUrl\": \"https://linkedin.com/in/adityanayak12\",\n  \"skills\": [\n    { \"name\": \"Java\", \"category\": \"Backend\" },\n    { \"name\": \"Spring Boot\", \"category\": \"Framework\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/developers"
+          }
+        },
+        {
+          "name": "Create Duplicate Developer (409 Conflict)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate Developer\",\n  \"email\": \"aditya.dev@example.com\",\n  \"phoneNumber\": \"+91-9999999999\",\n  \"bio\": \"Should conflict on email\",\n  \"yearsOfExperience\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/developers"
+          }
+        },
+        {
+          "name": "List All Developers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/developers"
+          }
+        },
+        {
+          "name": "Get Developer By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+          }
+        },
+        {
+          "name": "Get Unknown Developer (404 Not Found)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/developers/999999"
+          }
+        },
+        {
+          "name": "Search Developers By Skill (Matching)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/developers/search?skill=Java"
+          }
+        },
+        {
+          "name": "Search Developers By Skill (Non-matching)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/developers/search?skill=Haskell"
+          }
+        },
+        {
+          "name": "Full Update Developer (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Aditya Nayak\",\n  \"email\": \"aditya.updated@example.com\",\n  \"phoneNumber\": \"+91-9876543211\",\n  \"bio\": \"Full-stack & Spring Boot engineer\",\n  \"city\": \"Pune\",\n  \"yearsOfExperience\": 2.5,\n  \"gitHubUrl\": \"adityanayak12\",\n  \"linkedInUrl\": \"https://linkedin.com/in/adityanayak12\",\n  \"skills\": [\n    { \"name\": \"Java\", \"category\": \"Backend\" },\n    { \"name\": \"PostgreSQL\", \"category\": \"Database\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+          }
+        },
+        {
+          "name": "Partial Update Developer (PATCH - keep untouched fields & clear nullable)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"Hyderabad\",\n  \"bio\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+          }
+        },
+        {
+          "name": "Partial Update Developer Explicit Null Required Field (400 Bad Request)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "item": [
+        {
+          "name": "Create Project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"developerId\": 1,\n  \"title\": \"DevConnect API\",\n  \"description\": \"Developer collaboration REST API built with Spring Boot and PostgreSQL\",\n  \"status\": \"IN_PROGRESS\",\n  \"techStack\": [\n    { \"name\": \"Java\", \"category\": \"Backend\" },\n    { \"name\": \"Spring Boot\", \"category\": \"Framework\" },\n    { \"name\": \"PostgreSQL\", \"category\": \"Database\" }\n  ],\n  \"githubUrl\": \"https://github.com/AdityaNayak12/DevConnect\",\n  \"deployedUrl\": \"https://devconnect.example.com\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects"
+          }
+        },
+        {
+          "name": "Create Project Unknown Developer (404 Not Found)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"developerId\": 999999,\n  \"title\": \"Invalid Owner Project\",\n  \"description\": \"Should return 404 because developer does not exist\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects"
+          }
+        },
+        {
+          "name": "List All Projects",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/projects"
+          }
+        },
+        {
+          "name": "Get Project By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Get Unknown Project (404 Not Found)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/projects/999999"
+          }
+        },
+        {
+          "name": "Get Projects By Developer ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/projects/developers/{{developerId}}"
+          }
+        },
+        {
+          "name": "Search Projects By Skill (Matching)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/projects/search?skill=Spring%20Boot"
+          }
+        },
+        {
+          "name": "Search Projects By Skill (Non-matching)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/projects/search?skill=Elixir"
+          }
+        },
+        {
+          "name": "Full Update Project (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"developerId\": 1,\n  \"title\": \"DevConnect Platform\",\n  \"description\": \"Completed DevConnect collaboration platform\",\n  \"status\": \"COMPLETED\",\n  \"techStack\": [\n    { \"name\": \"Spring Boot\", \"category\": \"Framework\" }\n  ],\n  \"githubUrl\": \"https://github.com/AdityaNayak12/DevConnect\",\n  \"deployedUrl\": \"https://api.devconnect.example.com\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Partial Update Project (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OPEN\",\n  \"deployedUrl\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Delete Project",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
