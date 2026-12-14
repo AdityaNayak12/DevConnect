@@ -1,11 +1,20 @@
 package com.devconnect.DevConnect.service.impl;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.PatchProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
+import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
+import com.devconnect.DevConnect.dto.skill.SkillDTO;
+import com.devconnect.DevConnect.exception.BadRequestException;
+import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Project;
 import com.devconnect.DevConnect.model.ProjectStatus;
@@ -32,207 +41,211 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public List<Project> getAllProjects() {
-        return projectRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getAllProjects() {
+        return projectRepository.findAll().stream()
+                .map(ProjectResponseDTO::fromEntity)
+                .toList();
     }
 
     @Override
-    public Project getProjectById(Long projectId) {
+    @Transactional(readOnly = true)
+    public ProjectResponseDTO getProjectById(Long projectId) {
         if (projectId == null) {
-            return null;
+            throw new BadRequestException("Project ID is required");
         }
-        return projectRepository.findById(projectId).orElse(null);
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project", "id", projectId));
+        return ProjectResponseDTO.fromEntity(project);
     }
 
     @Override
-    public List<Project> getProjectsBySkill(String skill) {
-        if (skill == null || skill.isBlank()) {
-            return projectRepository.findAll();
-        }
-        return projectRepository.findProjectsBySkill(skill);
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getProjectsBySkill(String skill) {
+        List<Project> projects = (skill == null || skill.isBlank())
+                ? projectRepository.findAll()
+                : projectRepository.findProjectsBySkill(skill.trim());
+        return projects.stream()
+                .map(ProjectResponseDTO::fromEntity)
+                .toList();
     }
 
     @Override
-    public List<Project> getAllDeveloperProjects(Long developerId) {
-        if (developerId == null || !developerRepository.existsById(developerId)) {
-            return null;
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getAllDeveloperProjects(Long developerId) {
+        if (developerId == null) {
+            throw new BadRequestException("Developer ID is required");
         }
-        return projectRepository.findByOwner_Id(developerId);
+        if (!developerRepository.existsById(developerId)) {
+            throw new ResourceNotFoundException("Developer", "id", developerId);
+        }
+        return projectRepository.findByOwner_Id(developerId).stream()
+                .map(ProjectResponseDTO::fromEntity)
+                .toList();
     }
 
     @Override
-    public Project createProject(Project newProject) {
-        if (newProject == null || newProject.getDeveloperId() == null) {
-            return null;
+    @Transactional
+    public ProjectResponseDTO createProject(CreateProjectRequestDTO requestDTO) {
+        if (requestDTO == null) {
+            throw new BadRequestException("Request body is required");
         }
-        Developer owner = developerRepository.findById(newProject.getDeveloperId()).orElse(null);
-        if (owner == null) {
-            return null;
+        if (requestDTO.getDeveloperId() == null) {
+            throw new BadRequestException("Developer ID is required");
         }
-        newProject.setId(null);
-        newProject.setOwner(owner);
-        if (newProject.getStatus() == null) {
-            newProject.setStatus(ProjectStatus.OPEN);
-        }
-        newProject.setTechStack(resolveSkills(newProject.getTechStack()));
-        return projectRepository.save(newProject);
+        Developer owner = developerRepository.findById(requestDTO.getDeveloperId())
+                .orElseThrow(() -> new ResourceNotFoundException("Developer", "id", requestDTO.getDeveloperId()));
+
+        Project project = new Project();
+        project.setOwner(owner);
+        project.setTitle(trimRequired(requestDTO.getTitle(), "title"));
+        project.setDescription(trimRequired(requestDTO.getDescription(), "description"));
+        project.setStatus(requestDTO.getStatus() != null ? requestDTO.getStatus() : ProjectStatus.OPEN);
+        project.setGithubUrl(normalizeBlankToNull(requestDTO.getGithubUrl()));
+        project.setDeployedUrl(normalizeBlankToNull(requestDTO.getDeployedUrl()));
+        project.setTechStack(resolveSkills(requestDTO.getTechStack()));
+
+        Project saved = projectRepository.save(project);
+        return ProjectResponseDTO.fromEntity(saved);
     }
 
     @Override
-    public Project replaceProject(Long projectId, Project newProject) {
-        if (projectId == null || newProject == null) {
-            return null;
+    @Transactional
+    public ProjectResponseDTO replaceProject(Long projectId, UpdateProjectRequestDTO requestDTO) {
+        if (projectId == null) {
+            throw new BadRequestException("Project ID is required");
         }
-        Project existing = projectRepository.findById(projectId).orElse(null);
-        if (existing == null) {
-            return null;
+        if (requestDTO == null) {
+            throw new BadRequestException("Request body is required");
         }
-        if (newProject.getDeveloperId() != null) {
-            Developer newOwner = developerRepository.findById(newProject.getDeveloperId()).orElse(null);
-            if (newOwner == null) {
-                return null;
-            }
+
+        Project existing = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project", "id", projectId));
+
+        if (requestDTO.getDeveloperId() != null) {
+            Developer newOwner = developerRepository.findById(requestDTO.getDeveloperId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Developer", "id", requestDTO.getDeveloperId()));
             existing.setOwner(newOwner);
         }
-        existing.setTitle(newProject.getTitle());
-        existing.setDescription(newProject.getDescription());
-        existing.setStatus(newProject.getStatus() != null ? newProject.getStatus() : existing.getStatus());
-        existing.setGithubUrl(newProject.getGithubUrl());
-        existing.setDeployedUrl(newProject.getDeployedUrl());
-        existing.setTechStack(resolveSkills(newProject.getTechStack()));
-        return projectRepository.save(existing);
+        if (requestDTO.getStatus() == null) {
+            throw new BadRequestException("Field 'status' must not be null");
+        }
+
+        existing.setTitle(trimRequired(requestDTO.getTitle(), "title"));
+        existing.setDescription(trimRequired(requestDTO.getDescription(), "description"));
+        existing.setStatus(requestDTO.getStatus());
+        existing.setGithubUrl(normalizeBlankToNull(requestDTO.getGithubUrl()));
+        existing.setDeployedUrl(normalizeBlankToNull(requestDTO.getDeployedUrl()));
+        existing.setTechStack(resolveSkills(requestDTO.getTechStack()));
+
+        Project saved = projectRepository.save(existing);
+        return ProjectResponseDTO.fromEntity(saved);
     }
 
     @Override
-    public Project updateProject(Long projectId, Map<String, Object> updatedValues) {
+    @Transactional
+    public ProjectResponseDTO updateProject(Long projectId, PatchProjectRequestDTO requestDTO) {
         if (projectId == null) {
-            return null;
+            throw new BadRequestException("Project ID is required");
         }
-        Project existing = projectRepository.findById(projectId).orElse(null);
-        if (existing == null) {
-            return null;
-        }
-        if (updatedValues == null || updatedValues.isEmpty()) {
-            return existing;
+        Project existing = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project", "id", projectId));
+
+        if (requestDTO == null) {
+            return ProjectResponseDTO.fromEntity(existing);
         }
 
-        if (updatedValues.containsKey("developerId")) {
-            Object devIdObj = updatedValues.get("developerId");
-            Long newDevId = (devIdObj instanceof Number n) ? n.longValue() : null;
-            if (newDevId == null) {
-                return null;
+        if (requestDTO.isDeveloperIdProvided()) {
+            if (requestDTO.getDeveloperId() == null) {
+                throw new BadRequestException("Field 'developerId' must not be null");
             }
-            Developer newOwner = developerRepository.findById(newDevId).orElse(null);
-            if (newOwner == null) {
-                return null;
-            }
+            Developer newOwner = developerRepository.findById(requestDTO.getDeveloperId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Developer", "id", requestDTO.getDeveloperId()));
             existing.setOwner(newOwner);
         }
-        if (updatedValues.containsKey("title")) {
-            existing.setTitle((String) updatedValues.get("title"));
+        if (requestDTO.isTitleProvided()) {
+            existing.setTitle(trimRequired(requestDTO.getTitle(), "title"));
         }
-        if (updatedValues.containsKey("description")) {
-            existing.setDescription((String) updatedValues.get("description"));
+        if (requestDTO.isDescriptionProvided()) {
+            existing.setDescription(trimRequired(requestDTO.getDescription(), "description"));
         }
-        if (updatedValues.containsKey("status")) {
-            Object statusObj = updatedValues.get("status");
-            if (statusObj != null) {
-                existing.setStatus(ProjectStatus.valueOf(statusObj.toString().toUpperCase()));
+        if (requestDTO.isStatusProvided()) {
+            if (requestDTO.getStatus() == null) {
+                throw new BadRequestException("Field 'status' must not be null");
             }
+            existing.setStatus(requestDTO.getStatus());
         }
-        if (updatedValues.containsKey("githubUrl")) {
-            existing.setGithubUrl((String) updatedValues.get("githubUrl"));
+        if (requestDTO.isGithubUrlProvided()) {
+            existing.setGithubUrl(normalizeBlankToNull(requestDTO.getGithubUrl()));
         }
-        if (updatedValues.containsKey("deployedUrl")) {
-            existing.setDeployedUrl((String) updatedValues.get("deployedUrl"));
+        if (requestDTO.isDeployedUrlProvided()) {
+            existing.setDeployedUrl(normalizeBlankToNull(requestDTO.getDeployedUrl()));
         }
-        if (updatedValues.containsKey("techStack")) {
-            Object stackObj = updatedValues.get("techStack");
-            if (stackObj instanceof List<?> rawList) {
-                List<Skills> parsedSkills = new ArrayList<>();
-                for (Object item : rawList) {
-                    Skills parsed = parseSkillObject(item);
-                    if (parsed != null) {
-                        parsedSkills.add(parsed);
-                    }
-                }
-                existing.setTechStack(resolveSkills(parsedSkills));
-            } else if (stackObj == null) {
-                existing.setTechStack(new ArrayList<>());
-            }
+        if (requestDTO.isTechStackProvided()) {
+            existing.setTechStack(resolveSkills(requestDTO.getTechStack()));
         }
 
-        return projectRepository.save(existing);
+        Project saved = projectRepository.save(existing);
+        return ProjectResponseDTO.fromEntity(saved);
     }
 
     @Override
-    public Project deleteProject(Long projectId) {
+    @Transactional
+    public ProjectResponseDTO deleteProject(Long projectId) {
         if (projectId == null) {
-            return null;
+            throw new BadRequestException("Project ID is required");
         }
-        Project existing = projectRepository.findById(projectId).orElse(null);
-        if (existing == null) {
-            return null;
-        }
+        Project existing = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project", "id", projectId));
+        ProjectResponseDTO responseDTO = ProjectResponseDTO.fromEntity(existing);
         projectRepository.delete(existing);
-        return existing;
+        return responseDTO;
     }
 
-    private List<Skills> resolveSkills(List<Skills> rawSkills) {
+    private List<Skills> resolveSkills(List<SkillDTO> skillDTOs) {
         List<Skills> resolved = new ArrayList<>();
-        if (rawSkills == null) {
+        if (skillDTOs == null || skillDTOs.isEmpty()) {
             return resolved;
         }
-        for (Skills raw : rawSkills) {
-            if (raw == null) {
+        Set<Long> seenSkillIds = new LinkedHashSet<>();
+        for (SkillDTO dto : skillDTOs) {
+            if (dto == null) {
                 continue;
             }
-            if (raw.getSkillId() != null) {
-                Skills existing = skillsRepository.findById(raw.getSkillId()).orElse(null);
-                if (existing != null) {
-                    resolved.add(existing);
-                    continue;
-                }
+            Skills skill;
+            if (dto.getSkillId() != null) {
+                skill = skillsRepository.findById(dto.getSkillId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Skill", "id", dto.getSkillId()));
+            } else if (dto.getName() != null && !dto.getName().isBlank()) {
+                String trimmedName = dto.getName().trim();
+                skill = skillsRepository.findByNameIgnoreCase(trimmedName)
+                        .orElseGet(() -> {
+                            String category = (dto.getCategory() == null || dto.getCategory().isBlank())
+                                    ? "General"
+                                    : dto.getCategory().trim();
+                            return skillsRepository.save(new Skills(null, trimmedName, category));
+                        });
+            } else {
+                throw new BadRequestException("Each skill in techStack must specify either skillId or a non-blank name");
             }
-            if (raw.getName() != null && !raw.getName().isBlank()) {
-                Skills existingByName = skillsRepository.findByNameIgnoreCase(raw.getName()).orElse(null);
-                if (existingByName != null) {
-                    resolved.add(existingByName);
-                } else {
-                    if (raw.getCategory() == null || raw.getCategory().isBlank()) {
-                        raw.setCategory("General");
-                    }
-                    raw.setSkillId(null);
-                    resolved.add(skillsRepository.save(raw));
-                }
+            if (seenSkillIds.add(skill.getSkillId())) {
+                resolved.add(skill);
             }
         }
         return resolved;
     }
 
-    private Skills parseSkillObject(Object item) {
-        if (item instanceof Skills s) {
-            return s;
+    private String trimRequired(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new BadRequestException("Field '" + fieldName + "' must not be null or blank");
         }
-        if (item instanceof Map<?, ?> map) {
-            Skills skill = new Skills();
-            Object idObj = map.get("skillId");
-            if (idObj instanceof Number n) {
-                skill.setSkillId(n.longValue());
-            }
-            Object nameObj = map.get("name");
-            if (nameObj != null) {
-                skill.setName(nameObj.toString());
-            }
-            Object categoryObj = map.get("category");
-            if (categoryObj != null) {
-                skill.setCategory(categoryObj.toString());
-            }
-            return skill;
+        return value.trim();
+    }
+
+    private String normalizeBlankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
         }
-        if (item instanceof String s && !s.isBlank()) {
-            return new Skills(null, s, "General");
-        }
-        return null;
+        return value.trim();
     }
 }
