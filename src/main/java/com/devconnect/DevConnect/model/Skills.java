@@ -32,6 +32,10 @@ public class Skills {
 	@JsonIgnore
 	private List<Developer> developers = new ArrayList<>();
 
+	@ManyToMany(mappedBy = "techStack")
+	@JsonIgnore
+	private List<Project> projects = new ArrayList<>();
+
 	public Skills() {
 	}
 
@@ -71,6 +75,14 @@ public class Skills {
 
 	public void setDevelopers(List<Developer> developers) {
 		this.developers = developers;
+	}
+
+	public List<Project> getProjects() {
+		return projects;
+	}
+
+	public void setProjects(List<Project> projects) {
+		this.projects = projects;
 	}
 
 }
