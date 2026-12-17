@@ -75,8 +75,9 @@ Used inside developer `skills` and project `techStack` arrays:
   - **Omitted fields** remain unchanged.
   - **Explicit `null` on nullable fields** (`bio`, `city`, `yearsOfExperience`, `gitHubUrl`, `linkedInUrl`, `skills`) clears the stored value (`null`, or empty list for `skills`).
   - **Explicit `null` (or blank string) on required fields** (`name`, `email`, `phoneNumber`) is rejected with `400 Bad Request`.
-- **`DeveloperResponseDTO`**: `id`, `name`, `email`, `phoneNumber`, `bio`, `city`, `skills` (`List<SkillDTO>`), `linkedInUrl`, `gitHubUrl`, `yearsOfExperience`, `createdAt`, `updatedAt`.
+- **`DeveloperResponseDTO`**: `id`, `name`, `email`, `phoneNumber`, `bio`, `city`, `skills` (`List<SkillDTO>`), `activeProjectCount`, `linkedInUrl`, `gitHubUrl`, `yearsOfExperience`, `createdAt`, `updatedAt`.
 - **`DeveloperSummaryDTO`**: Bounded owner summary (`id`, `name`, `email`) embedded in `ProjectResponseDTO` to prevent recursive entity serialization.
+- **`ErrorResponseDTO`**: Standard error payload contract (`status`, `error`, `message`, `path`, `timestamp`, optional `errors` field map).
 
 ### Project DTOs
 - **`CreateProjectRequestDTO`**: `developerId` (required existing developer ID), `title` (required, 2–200), `description` (required, max 5000), `status` (optional enum `OPEN | IN_PROGRESS | COMPLETED | CANCELLED`, defaults to `OPEN`), `techStack` (`List<SkillDTO>`), `githubUrl` (optional), `deployedUrl` (optional).
