@@ -16,6 +16,7 @@ public class DeveloperResponseDTO {
     private String bio;
     private String city;
     private List<SkillDTO> skills;
+    private int activeProjectCount;
     private String linkedInUrl;
     private String gitHubUrl;
     private Double yearsOfExperience;
@@ -39,6 +40,7 @@ public class DeveloperResponseDTO {
         dto.setSkills(developer.getSkills() == null
                 ? Collections.emptyList()
                 : developer.getSkills().stream().map(SkillDTO::fromEntity).toList());
+        dto.setActiveProjectCount(developer.getActiveProjectCount());
         dto.setLinkedInUrl(developer.getLinkedInURL());
         dto.setGitHubUrl(developer.getGithubInURL());
         dto.setYearsOfExperience(developer.getYearsOfExperience());
@@ -101,6 +103,14 @@ public class DeveloperResponseDTO {
 
     public void setSkills(List<SkillDTO> skills) {
         this.skills = skills;
+    }
+
+    public int getActiveProjectCount() {
+        return activeProjectCount;
+    }
+
+    public void setActiveProjectCount(int activeProjectCount) {
+        this.activeProjectCount = activeProjectCount;
     }
 
     public String getLinkedInUrl() {

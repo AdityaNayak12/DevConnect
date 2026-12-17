@@ -230,4 +230,8 @@ public class Developer {
     public void setEnrolledProjects(List<ProjectMember> enrolledProjects) {
         this.enrolledProjects = enrolledProjects;
     }
+
+    public int getActiveProjectCount() {
+        return ownedProjects != null ? ownedProjects.size() : 0;
+    }
 }
